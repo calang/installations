@@ -215,6 +215,73 @@ ensure_snap_package() {
     fi
 }
 
+# Flathub remote (system-wide Flatpak installation)
+readonly FLATHUB_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
+readonly FLATPAK_EXPORTS_BIN="/var/lib/flatpak/exports/bin"
+
+# Ensure the Flathub remote is configured (idempotent)
+ensure_flathub() {
+    log_step "Ensuring Flathub remote is configured..."
+    flatpak remote-add --system --if-not-exists flathub "$FLATHUB_URL"
+}
+
+# Check if a Flatpak app is installed system-wide
+is_flatpak_installed() {
+    local app_id=$1
+    flatpak info --system "$app_id" &> /dev/null
+}
+
+# Install a Flatpak app system-wide (idempotent)
+ensure_flatpak_app() {
+    local app_id=$1
+    local remote=${2:-flathub}
+
+    if is_flatpak_installed "$app_id"; then
+        log_info "Flatpak app $app_id is already installed"
+    else
+        log_step "Installing Flatpak app: $app_id"
+        flatpak install --system -y --noninteractive "$remote" "$app_id"
+        log_success "Flatpak app $app_id installed"
+    fi
+}
+
+# Expose a system-wide Flatpak app as a plain command (idempotent)
+link_flatpak_command() {
+    local app_id=$1
+    local cmd=$2
+    local bin_dir=${3:-/usr/local/bin}
+    local target="${FLATPAK_EXPORTS_BIN}/${app_id}"
+
+    if [ ! -x "$target" ]; then
+        log_error "Flatpak launcher not found: $target"
+        return 1
+    fi
+    log_step "Linking command $cmd -> $target"
+    mkdir -p "$bin_dir"
+    ln -sfn "$target" "${bin_dir}/${cmd}"
+}
+
+# Install a Flatpak app, link it as a command and record its version
+install_flatpak_app_as_command() {
+    local app_id=$1
+    local cmd=$2
+
+    require_command "flatpak" "Please install Flatpak first: make flatpak"
+    ensure_flatpak_app "$app_id"
+    link_flatpak_command "$app_id" "$cmd"
+
+    if is_flatpak_installed "$app_id" && check_command "$cmd"; then
+        log_success "$cmd installed successfully"
+        record_version "$cmd" "flatpak info --system $app_id | awk '/Version:/ {print \$2}'"
+        log_info "Run from the applications menu or the terminal: $cmd"
+        log_info "Update with: sudo flatpak update"
+    else
+        log_error "$cmd installation failed"
+        log_info "Check the log file: $LOG_FILE"
+        return 1
+    fi
+}
+
 # ============================================================================
 # File/Download Functions
 # ============================================================================

@@ -105,6 +105,10 @@ drawio:
 drivers:
 	sudo ubuntu-drivers autoinstall
 
+# target: flatpak - install Flatpak and the Flathub remote
+flatpak:
+	sudo scripts/install-flatpak.sh
+
 # target: freeling - install FreeLing: free linguistic analyses
 freeling:
 	sudo scripts/install-freeling.sh
@@ -177,6 +181,10 @@ jupl:	mamba
 jupl-swi:	mamba jupl swi-prolog
 	scripts/install-jupl-swi.sh
 
+# target: kdenlive - install Kdenlive video editor (Flatpak), callable as kdenlive
+kdenlive:	flatpak
+	sudo scripts/install-kdenlive.sh
+
 # target: libreoffice - install LibreOffice suite
 libreoffice:
 	sudo scripts/install-libreoffice.sh
@@ -188,6 +196,10 @@ librejava:	libreoffice
 # target: librepython - install Python integration with LibreOffice (UNO bridge)
 librepython:	libreoffice python
 	sudo apt install -y python3-uno libreoffice-script-provider-python
+
+# target: losslesscut - install LosslessCut lossless video cutter (Flatpak), callable as losslesscut
+losslesscut:	flatpak
+	sudo scripts/install-losslesscut.sh
 
 # target: mamba - install mamba
 mamba:
